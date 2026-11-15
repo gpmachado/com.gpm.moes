@@ -8,7 +8,7 @@ Homey app for Moes/Linptech Zigbee devices:
 
 ## Availability
 
-Homey does not mark a Zigbee device unavailable on its own, so `lib/AvailabilityManager.js` (same model as com.gpm.sonoff, all in memory) does it from three signals on the dimmer and the radar:
+Homey does not mark a Zigbee device unavailable on its own, so `lib/availability.js` (the same file as in com.gpm.tuya, model from com.gpm.sonoff: one timer for the whole app, all in memory) does it from three signals on the dimmer and the radar:
 
 - any frame received → available;
 - 25 min without any frame → unavailable ("No activity for Nmin"). Every Tuya module here sends a Basic-cluster report every ~2.7 min, so this is ~8 missed heartbeats;

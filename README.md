@@ -12,7 +12,7 @@ Homey does not mark a Zigbee device unavailable on its own, so `lib/Availability
 
 - any frame received → available;
 - 25 min without any frame → unavailable ("No activity for Nmin"). Every Tuya module here sends a Basic-cluster report every ~2.7 min, so this is ~8 missed heartbeats;
-- 5 failed sends in a row ("Could not reach device") → unavailable ("No response to commands").
+- 5 failed sends in a row ("Could not reach device" or timeout) → unavailable ("No response to commands").
 
 A 5 min grace after the app starts; the `availability_turned_on/off` flows fire once per transition. The app settings page shows message counts per device (Traffic) and a switch that turns availability tracking off.
 

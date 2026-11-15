@@ -13,5 +13,8 @@
   },
   "1.0.4": {
     "en": "Fixed: devices now get the Homey's local time instead of UTC. Fixed: rare errors on the 3-gang dimmer at start-up and with speed debouncing, and on the 4-gang remote after an app restart. Removed unused code."
+  },
+  "1.0.5": {
+    "en": "Improved: devices are also marked unavailable when commands time out, and a device restored after a long silence is no longer dropped again right away. Fixed: a failure in availability tracking no longer stops a device from starting. Fixed: on the 3-gang dimmer, turning a gang off right after changing its speed no longer turns it back on."
   }
 }

@@ -78,6 +78,7 @@ class MoesDimmer3Gang extends TuyaSpecificClusterDevice {
 
     this._dimDebounceTimer = null;
     this._pendingDimWire   = null;
+    this._dimGeneration    = 0;     // bumped on every OFF: a speed set started before it must not turn the gang back on
 
     // Tuya cluster listeners are shared — attach only once, on the main device
     if (this._isMain) {
@@ -123,6 +124,10 @@ class MoesDimmer3Gang extends TuyaSpecificClusterDevice {
 
       // on/off
       case sw:
+        // Turned off at the wall (or by another controller) while a speed set is pending:
+        // drop it, or its auto-ON would turn the gang back on. Only on a real ON → OFF change,
+        // so an OFF echo while the gang is already off never cancels a normal auto-ON.
+        if (value === false && this.getCapabilityValue('onoff') === true) this._cancelPendingDim();
         if (this.getCapabilityValue('onoff') !== value)
           await this.setCapabilityValue('onoff', value)
             .catch(e => this.error('onoff update:', e));
@@ -171,7 +176,19 @@ class MoesDimmer3Gang extends TuyaSpecificClusterDevice {
 
   // Capability → device
 
+  /**
+   * Drop a debounced speed set that has not been applied yet, and invalidate one already in
+   * flight: both would otherwise auto-ON the gang after the user turned it off.
+   */
+  _cancelPendingDim() {
+    this.homey.clearTimeout(this._dimDebounceTimer);
+    this._dimDebounceTimer = null;
+    this._pendingDimWire = null;
+    this._dimGeneration += 1;
+  }
+
   async _onCapabilityOnOff(value) {
+    if (!value) this._cancelPendingDim();
     if (this.getCapabilityValue('onoff') === value) return;
     this.log(`${this._gangName} command: ${value ? 'ON' : 'OFF'}`);
 
@@ -192,6 +209,7 @@ class MoesDimmer3Gang extends TuyaSpecificClusterDevice {
   async _onCapabilityDim(value) {
     // dim = 0 → turn off (don't send a speed command)
     if (value === 0) {
+      this._cancelPendingDim();
       this.log(`${this._gangName} dim=0 → OFF`);
       try {
         await this.writeBool(this._gangDp.sw, false);
@@ -224,12 +242,18 @@ class MoesDimmer3Gang extends TuyaSpecificClusterDevice {
   async _applyDim(wire) {
     this.log(`${this._gangName} speed: ${wire / 10}%`);
     const wasOff = !this.getCapabilityValue('onoff');
+    const generation = this._dimGeneration;
     try {
       await this.writeValue(this._gangDp.dim, wire);
-      // dim > 0 while off → auto turn on (respects motor protection delay)
+      // dim > 0 while off → auto turn on (respects motor protection delay), unless the gang was
+      // turned off while this speed set was in flight.
       if (wasOff) {
         if (this.getSetting('enableMotorProtection')) {
           await this._sleep(this.getSetting('motorStartupDelay') ?? 1000);
+        }
+        if (generation !== this._dimGeneration) {
+          this.log(`${this._gangName} auto-ON skipped: turned off meanwhile`);
+          return;
         }
         await this.writeBool(this._gangDp.sw, true);
         await this.setCapabilityValue('onoff', true).catch(e => this.error('onoff update:', e));
@@ -320,7 +344,7 @@ class MoesDimmer3Gang extends TuyaSpecificClusterDevice {
   // (user removal) via TuyaSpecificClusterDevice. Clearing the timer here
   // prevents a leaked debounce timeout on app restart.
   async _teardown() {
-    this.homey.clearTimeout(this._dimDebounceTimer);
+    this._cancelPendingDim();
     await super._teardown();
   }
 

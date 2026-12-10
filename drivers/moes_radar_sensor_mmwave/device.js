@@ -254,6 +254,9 @@ class RadarSensorMmwaveDevice extends TuyaSpecificClusterDevice {
 
   async onSettings({ newSettings, changedKeys }) {
     RejoinManager.suppressAnnounce(this);
+    // Every change is tried; the ones that failed are reported at the end, so Homey shows the error
+    // instead of saving values the radar never got.
+    const failed = [];
 
     const manuCluster = this.zclNode?.endpoints?.[this.tuyaEndpoint]?.clusters?.manuSpecificTuya3;
 
@@ -263,7 +266,8 @@ class RadarSensorMmwaveDevice extends TuyaSpecificClusterDevice {
         await writeAttributesVerbose(this, manuCluster, { motionSensitivity: Number(newSettings.motion_sensitivity) });
         this.log('[mmWave] Wrote motion sensitivity via manuTuya3');
       } catch (e) {
-        this.log('[mmWave] manuTuya3 motion sensitivity write skipped:', e.message);
+        this.error('[mmWave] manuTuya3 motion sensitivity write failed:', e.message);
+        failed.push('motion sensitivity');
       }
     }
 
@@ -272,7 +276,8 @@ class RadarSensorMmwaveDevice extends TuyaSpecificClusterDevice {
         await writeAttributesVerbose(this, manuCluster, { staticSensitivity: Number(newSettings.static_sensitivity) });
         this.log('[mmWave] Wrote static sensitivity via manuTuya3');
       } catch (e) {
-        this.log('[mmWave] manuTuya3 static sensitivity write skipped:', e.message);
+        this.error('[mmWave] manuTuya3 static sensitivity write failed:', e.message);
+        failed.push('static sensitivity');
       }
     }
 
@@ -281,7 +286,8 @@ class RadarSensorMmwaveDevice extends TuyaSpecificClusterDevice {
         await writeAttributesVerbose(this, manuCluster, { motionDetectionDistance: Number(newSettings.motion_detection_distance) });
         this.log('[mmWave] Wrote motion detection distance via manuTuya3');
       } catch (e) {
-        this.log('[mmWave] manuTuya3 detection distance write skipped:', e.message);
+        this.error('[mmWave] manuTuya3 detection distance write failed:', e.message);
+        failed.push('detection distance');
       }
     }
 
@@ -290,7 +296,8 @@ class RadarSensorMmwaveDevice extends TuyaSpecificClusterDevice {
         await writeAttributesVerbose(this, manuCluster, { ledIndicator: newSettings.led_indicator ? 1 : 0 });
         this.log('[mmWave] Wrote led indicator via manuTuya3:', newSettings.led_indicator);
       } catch (e) {
-        this.log('[mmWave] manuTuya3 led indicator write skipped:', e.message);
+        this.error('[mmWave] manuTuya3 led indicator write failed:', e.message);
+        failed.push('led indicator');
       }
     }
 
@@ -307,6 +314,7 @@ class RadarSensorMmwaveDevice extends TuyaSpecificClusterDevice {
         this.log(`[mmWave] Updated ${def.label}: ${newSettings[key]} (DP${def.dp})`);
       } catch (error) {
         this._trackError(def.dp, `write: ${error.message}`);
+        failed.push(def.label);
       }
     }
 
@@ -316,6 +324,7 @@ class RadarSensorMmwaveDevice extends TuyaSpecificClusterDevice {
         .catch(error => this.log('[mmWave] Settings readback deferred:', error.message));
     }
 
+    if (failed.length) throw new Error(`The radar did not confirm: ${failed.join(', ')}`);
   }
 
   async _refreshStatsLabel() {

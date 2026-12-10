@@ -78,7 +78,7 @@ class MoesDimmer3Gang extends TuyaSpecificClusterDevice {
 
     this._dimDebounceTimer = null;
     this._pendingDimWire   = null;
-    this._dimGeneration    = 0;     // bumped on every OFF: a speed set started before it must not turn the gang back on
+    this._dimGeneration    = 0;     // bumped on every OFF: an ON or speed set started before it must not turn the gang back on
 
     // Tuya cluster listeners are shared — attach only once, on the main device
     if (this._isMain) {
@@ -189,8 +189,11 @@ class MoesDimmer3Gang extends TuyaSpecificClusterDevice {
 
   async _onCapabilityOnOff(value) {
     if (!value) this._cancelPendingDim();
-    if (this.getCapabilityValue('onoff') === value) return;
+    // Only a repeated ON is skipped. OFF is always sent: while an ON is still in flight the
+    // capability reads false, and skipping the OFF left the fan running.
+    if (value && this.getCapabilityValue('onoff') === true) return;
     this.log(`${this._gangName} command: ${value ? 'ON' : 'OFF'}`);
+    const generation = this._dimGeneration;
 
     try {
       // Motor protection: pre-send current speed before powering on
@@ -198,6 +201,8 @@ class MoesDimmer3Gang extends TuyaSpecificClusterDevice {
         const currentWire = Math.max(WIRE_MIN, Math.round((this.getCapabilityValue('dim') ?? 0) * WIRE_MAX));
         await this.writeValue(this._gangDp.dim, currentWire);
         await this._sleep(this.getSetting('motorStartupDelay') ?? 1000);
+        // Turned off during the startup delay: sending ON now would restart the fan.
+        if (generation !== this._dimGeneration) throw new Error('Turned off before the fan started');
       }
       await this.writeBool(this._gangDp.sw, value);
     } catch (err) {
@@ -256,6 +261,7 @@ class MoesDimmer3Gang extends TuyaSpecificClusterDevice {
           return;
         }
         await this.writeBool(this._gangDp.sw, true);
+        if (generation !== this._dimGeneration) return; // turned off while this ON was being confirmed
         await this.setCapabilityValue('onoff', true).catch(e => this.error('onoff update:', e));
         this.log(`${this._gangName} auto-ON after speed set`);
       }

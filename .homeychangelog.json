@@ -16,5 +16,8 @@
   },
   "1.0.5": {
     "en": "Improved: devices are also marked unavailable when commands time out, and a device restored after a long silence is no longer dropped again right away. Fixed: a failure in availability tracking no longer stops a device from starting. Fixed: on the 3-gang dimmer, turning a gang off right after changing its speed no longer turns it back on."
+  },
+  "1.0.6": {
+    "en": "3-gang dimmer: turning a fan off right after turning it on no longer lets it start again, and an old command is no longer repeated after a newer one. Radar: a setting the device did not accept now shows an error instead of looking saved. Lighter availability monitoring: one check for the whole app instead of one per device."
   }
 }

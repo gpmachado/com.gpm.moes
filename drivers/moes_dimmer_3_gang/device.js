@@ -74,7 +74,6 @@ class MoesDimmer3Gang extends TuyaSpecificClusterDevice {
     this._isMain   = !subDeviceId;
 
     this.log(`${DRIVER_NAME} v${APP_VERSION} — ${this._gangName}`);
-    if (this._isMain) this.printNode();
 
     this._dimDebounceTimer = null;
     this._pendingDimWire   = null;

@@ -1,6 +1,6 @@
 {
   "name": "com.gpm.moes",
-  "version": "1.0.0",
+  "version": "1.0.6",
   "main": "app.js",
   "license": "MIT",
   "dependencies": {

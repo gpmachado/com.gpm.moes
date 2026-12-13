@@ -19,5 +19,8 @@
   },
   "1.0.6": {
     "en": "3-gang dimmer: turning a fan off right after turning it on no longer lets it start again, and an old command is no longer repeated after a newer one. Radar: a setting the device did not accept now shows an error instead of looking saved. Lighter availability monitoring: one check for the whole app instead of one per device."
+  },
+  "1.1.0": {
+    "en": "4-gang remote: an unknown battery level is no longer shown as 128 %. Dimmer and radar: commands are sent without waiting for a reply, as Zigbee2MQTT does, so a device that answers in its own way no longer delays each command by 10 seconds and repeats it. The app's settings page now groups the message statistics per physical device. Internal: the Tuya cluster and the radar cluster follow Zigbee2MQTT naming (MIT)."
   }
 }

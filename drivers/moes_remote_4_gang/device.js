@@ -25,6 +25,9 @@ const IDLE_TIMEOUT_MS = 3_000;
 class MoesRemote4Gang extends ZigBeeDevice {
 
   async onNodeInit({ zclNode }) {
+    // The node's IEEE address next to the device id: ties a frame, a sniffer capture or a binding
+    // error to the device. Homey gives it only on the node object (getData() holds a token).
+    this.log(`[Node] ieee=${this.node?.ieeeAddress ?? '-'}`);
 
     // Battery level (powerConfiguration, batteryPercentageRemaining: ZCL 0-200 -> %).
     // Sleepy device: don't read on start, just parse the spontaneous reports.

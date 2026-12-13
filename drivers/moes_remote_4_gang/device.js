@@ -31,7 +31,7 @@ class MoesRemote4Gang extends ZigBeeDevice {
     if (this.hasCapability('measure_battery')) {
       this.registerCapability('measure_battery', CLUSTER.POWER_CONFIGURATION, {
         report: 'batteryPercentageRemaining',
-        reportParser: v => (typeof v === 'number' ? Math.round(v / 2) : null),
+        reportParser: v => (typeof v === 'number' && v <= 200 ? Math.round(v / 2) : null), // 0xFF = unknown
         getOpts: { getOnStart: false },
       });
     }

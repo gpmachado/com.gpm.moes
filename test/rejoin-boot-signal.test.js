@@ -19,8 +19,8 @@ test('Basic 0xFFDF string report (also after boot) is not, and does not throw', 
   assert.strictEqual(signal(0x0000, '08940adfff422808000000690900000069'), null);
 });
 
-test('Tuya heartbeat 0x11 is a boot signal', () => {
-  assert.strictEqual(signal(0xEF00, '099111001740'), 'Tuya heartbeat 0x11');
+test('Tuya mcuVersionResponse 0x11 is a boot signal', () => {
+  assert.strictEqual(signal(0xEF00, '099111001740'), 'Tuya mcuVersionResponse 0x11');
 });
 
 test('Tuya DP report and short frames are not', () => {

@@ -61,7 +61,7 @@ class RadarSensorMmwaveDevice extends TuyaSpecificClusterDevice {
     const tuyaCluster = ep?.clusters?.tuya;
     if (tuyaCluster) {
       this._onDataPoint = this._handleDataPoint.bind(this);
-      for (const event of ['datapoint', 'reporting', 'response', 'reportingConfiguration']) {
+      for (const event of ['datapoint', 'reporting', 'response', 'activeStatusReport']) {
         tuyaCluster.on(event, this._onDataPoint);
       }
 
@@ -94,10 +94,10 @@ class RadarSensorMmwaveDevice extends TuyaSpecificClusterDevice {
       this.log('[mmWave] IAS init deferred:', err.message);
     });
 
-    // manuSpecificTuya3 0xE002: attribute reports (distance, sensitivity)
+    // manuSpecificTuya2 0xE002: attribute reports (distance, sensitivity)
     this._manuTuyaValues = {};
     this._manuTuyaListeners = [];
-    const manuCluster = ep?.clusters?.manuSpecificTuya3 || ep?.clusters?.[57346];
+    const manuCluster = ep?.clusters?.manuSpecificTuya2 || ep?.clusters?.[0xE002];
     if (manuCluster && typeof manuCluster.on === 'function') {
       const attrEvents = {
         presenceKeepTime: MANU_ATTR.PRESENCE_KEEP_TIME,
@@ -258,15 +258,15 @@ class RadarSensorMmwaveDevice extends TuyaSpecificClusterDevice {
     // instead of saving values the radar never got.
     const failed = [];
 
-    const manuCluster = this.zclNode?.endpoints?.[this.tuyaEndpoint]?.clusters?.manuSpecificTuya3;
+    const manuCluster = this.zclNode?.endpoints?.[this.tuyaEndpoint]?.clusters?.manuSpecificTuya2;
 
-    // manuTuya3 attribute writes (Linptech-native path)
+    // manuSpecificTuya2 attribute writes (Linptech-native path)
     if (changedKeys.includes('motion_sensitivity') && manuCluster?.writeAttributes) {
       try {
         await writeAttributesVerbose(this, manuCluster, { motionSensitivity: Number(newSettings.motion_sensitivity) });
-        this.log('[mmWave] Wrote motion sensitivity via manuTuya3');
+        this.log('[mmWave] Wrote motion sensitivity via manuSpecificTuya2');
       } catch (e) {
-        this.error('[mmWave] manuTuya3 motion sensitivity write failed:', e.message);
+        this.error('[mmWave] manuSpecificTuya2 motion sensitivity write failed:', e.message);
         failed.push('motion sensitivity');
       }
     }
@@ -274,9 +274,9 @@ class RadarSensorMmwaveDevice extends TuyaSpecificClusterDevice {
     if (changedKeys.includes('static_sensitivity') && manuCluster?.writeAttributes) {
       try {
         await writeAttributesVerbose(this, manuCluster, { staticSensitivity: Number(newSettings.static_sensitivity) });
-        this.log('[mmWave] Wrote static sensitivity via manuTuya3');
+        this.log('[mmWave] Wrote static sensitivity via manuSpecificTuya2');
       } catch (e) {
-        this.error('[mmWave] manuTuya3 static sensitivity write failed:', e.message);
+        this.error('[mmWave] manuSpecificTuya2 static sensitivity write failed:', e.message);
         failed.push('static sensitivity');
       }
     }
@@ -284,9 +284,9 @@ class RadarSensorMmwaveDevice extends TuyaSpecificClusterDevice {
     if (changedKeys.includes('motion_detection_distance') && manuCluster?.writeAttributes) {
       try {
         await writeAttributesVerbose(this, manuCluster, { motionDetectionDistance: Number(newSettings.motion_detection_distance) });
-        this.log('[mmWave] Wrote motion detection distance via manuTuya3');
+        this.log('[mmWave] Wrote motion detection distance via manuSpecificTuya2');
       } catch (e) {
-        this.error('[mmWave] manuTuya3 detection distance write failed:', e.message);
+        this.error('[mmWave] manuSpecificTuya2 detection distance write failed:', e.message);
         failed.push('detection distance');
       }
     }
@@ -294,9 +294,9 @@ class RadarSensorMmwaveDevice extends TuyaSpecificClusterDevice {
     if (changedKeys.includes('led_indicator') && manuCluster?.writeAttributes) {
       try {
         await writeAttributesVerbose(this, manuCluster, { ledIndicator: newSettings.led_indicator ? 1 : 0 });
-        this.log('[mmWave] Wrote led indicator via manuTuya3:', newSettings.led_indicator);
+        this.log('[mmWave] Wrote led indicator via manuSpecificTuya2:', newSettings.led_indicator);
       } catch (e) {
-        this.error('[mmWave] manuTuya3 led indicator write failed:', e.message);
+        this.error('[mmWave] manuSpecificTuya2 led indicator write failed:', e.message);
         failed.push('led indicator');
       }
     }
@@ -367,7 +367,7 @@ class RadarSensorMmwaveDevice extends TuyaSpecificClusterDevice {
   }
 
   _handleManuTuyaAttr(attrId, value, key) {
-    this._debugLog(`manuTuya3 attr.${attrId} [${key}]: ${value}`);
+    this._debugLog(`manuSpecificTuya2 attr.${attrId} [${key}]: ${value}`);
 
     switch (attrId) {
       case MANU_ATTR.TARGET_DISTANCE:
@@ -444,7 +444,7 @@ class RadarSensorMmwaveDevice extends TuyaSpecificClusterDevice {
       this._onIllumAttr = null;
     }
 
-    const manuCluster = ep?.clusters?.manuSpecificTuya3 || ep?.clusters?.[57346];
+    const manuCluster = ep?.clusters?.manuSpecificTuya2 || ep?.clusters?.[0xE002];
     if (manuCluster && this._manuTuyaListeners) {
       for (const { event, handler } of this._manuTuyaListeners) {
         manuCluster.removeListener(event, handler);
@@ -453,7 +453,7 @@ class RadarSensorMmwaveDevice extends TuyaSpecificClusterDevice {
     }
     const tuyaCluster = ep?.clusters?.tuya;
     if (tuyaCluster && this._onDataPoint) {
-      for (const event of ['datapoint', 'reporting', 'response', 'reportingConfiguration']) {
+      for (const event of ['datapoint', 'reporting', 'response', 'activeStatusReport']) {
         tuyaCluster.removeListener(event, this._onDataPoint);
       }
     }

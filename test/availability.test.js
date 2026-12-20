@@ -101,16 +101,30 @@ const settle = () => new Promise(r => setImmediate(r));
 
   // -- signal 3: five failed sends in a row; a frame in between resets the count ---------------
   dev._sendFails = true;
-  for (let i = 0; i < 4; i++) await dev.zclNode.sendFrame(1, 6, Buffer.alloc(3)).catch(() => {});
+  const failSend = () => dev.zclNode.sendFrame(1, 6, Buffer.alloc(3)).catch(() => {});
+  const failSpaced = async n => { for (let i = 0; i < n; i++) { now += 6000; await failSend(); } };
+  await failSpaced(4);
   frame(dev);
   await settle();
   events = [];
-  for (let i = 0; i < 4; i++) await dev.zclNode.sendFrame(1, 6, Buffer.alloc(3)).catch(() => {});
+  await failSpaced(4);
   assert.deepStrictEqual(events, [], 'a frame reset the count: 4 more failures are not 5');
-  await dev.zclNode.sendFrame(1, 6, Buffer.alloc(3)).catch(() => {});
+  await failSpaced(1);
   await settle();
   assert.ok(events.includes('setUnavailable:No response to commands'), 'fifth failure in a row');
   assert.ok(dev.logs.some(l => /\[Availability\] Send failed \(5\/5\)/.test(l)), 'log line check-log.js looks for');
+
+  // A burst (answers to a boot dump failing together) is one failure, not one each.
+  frame(dev);
+  await settle();
+  now += 6000;
+  events = [];
+  dev.logs.length = 0;
+  for (let i = 0; i < 10; i++) await failSend();
+  await settle();
+  assert.deepStrictEqual(events, [], 'ten failures in a burst do not mark it unavailable');
+  assert.strictEqual(dev.logs.filter(l => l.includes('Send failed')).length, 1, 'and count once');
+  now += 6000;
   const timeoutErr = new Error('Timeout: Expected Response');
   dev._sendFails = false;
   frame(dev);
